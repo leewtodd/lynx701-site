@@ -285,9 +285,32 @@ var FORMSUBMIT_ENDPOINT = "https://formsubmit.co/ajax/ff99a2b1f0479b7a6354bd1e66
 document.getElementById("inquiry").addEventListener("submit", function (e) {
   e.preventDefault();
   var form = e.target;
+  if (form.getAttribute("data-sending") === "true") return;
+  form.setAttribute("data-sending", "true");
   var btn = form.querySelector('button[type="submit"]');
   var honey = form.elements["_honey"] ? form.elements["_honey"].value : "";
-  if (btn) btn.disabled = true;
+  var btnLabel = btn ? btn.textContent : "";
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Sending...";
+  }
+  var prevErr = form.querySelector(".form-error");
+  if (prevErr) prevErr.style.display = "none";
+  var note = form.querySelector(".form-sending");
+  if (!note) {
+    note = document.createElement("p");
+    note.className = "form-sending";
+    note.setAttribute("role", "status");
+    note.style.cssText = "font-size:14px;margin:12px 0 0";
+    note.textContent = "This can take up to a minute, please don't close the page.";
+    var btnWrap = btn && btn.parentNode ? btn.parentNode : null;
+    if (btnWrap && btnWrap.parentNode === form) {
+      form.insertBefore(note, btnWrap.nextSibling);
+    } else {
+      form.appendChild(note);
+    }
+  }
+  note.style.display = "";
   var payload = {
     name: form.elements["name"].value,
     email: form.elements["email"].value,
@@ -316,8 +339,14 @@ document.getElementById("inquiry").addEventListener("submit", function (e) {
     }
   })
   .catch(function () {
-    if (btn) btn.disabled = false;
+    form.removeAttribute("data-sending");
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = btnLabel || "Send inquiry";
+    }
+    if (note && note.parentNode) note.style.display = "none";
     var err = form.querySelector(".form-error");
+    if (err) err.style.display = "";
     if (!err) {
       err = document.createElement("p");
       err.className = "form-error";
